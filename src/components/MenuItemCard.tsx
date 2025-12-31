@@ -4,7 +4,8 @@ import React, { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { MenuItem } from '@/services/api';
 import { useStore } from '@/store/useStore';
-import { Plus, Minus } from 'lucide-react';
+import { Plus } from 'lucide-react';
+import QuantitySelector from './QuantitySelector';
 
 interface MenuItemCardProps {
     item: MenuItem;
@@ -28,18 +29,8 @@ const MenuItemCard = ({ item }: MenuItemCardProps) => {
         }
     };
 
-    const handleIncrement = (e: React.MouseEvent) => {
-        e.preventDefault();
-        e.stopPropagation();
-        if (quantity < item.availableQty) {
-            updateQuantity(item.id, quantity + 1);
-        }
-    };
-
-    const handleDecrement = (e: React.MouseEvent) => {
-        e.preventDefault();
-        e.stopPropagation();
-        updateQuantity(item.id, quantity - 1);
+    const handleQuantityChange = (newQuantity: number) => {
+        updateQuantity(item.id, newQuantity);
     };
 
     return (
@@ -82,21 +73,13 @@ const MenuItemCard = ({ item }: MenuItemCardProps) => {
                                     Add
                                 </button>
                             ) : (
-                                <div className="flex items-center gap-2 bg-surface rounded-lg px-2 py-1" onClick={e => e.preventDefault()}>
-                                    <button
-                                        className="w-8 h-8 rounded-full bg-gray text-black flex items-center justify-center hover:bg-gray-dark transition"
-                                        onClick={handleDecrement}
-                                    >
-                                        <Minus size={14} />
-                                    </button>
-                                    <span className="text-white font-bold min-w-[24px] text-center">{quantity}</span>
-                                    <button
-                                        className="w-8 h-8 rounded-full bg-yellow text-black flex items-center justify-center hover:bg-yellow-dark transition"
-                                        onClick={handleIncrement}
-                                        disabled={quantity >= item.availableQty}
-                                    >
-                                        <Plus size={14} />
-                                    </button>
+                                <div onClick={e => e.preventDefault()}>
+                                    <QuantitySelector
+                                        quantity={quantity}
+                                        onQuantityChange={handleQuantityChange}
+                                        maxQuantity={item.availableQty}
+                                        minQuantity={0}
+                                    />
                                 </div>
                             )
                         )}

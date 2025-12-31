@@ -85,6 +85,22 @@ export const menuService = {
             return { restaurantName: 'Menu (Offline)', categories: [] };
         }
     },
+
+    getProductById: async (productId: string): Promise<MenuItem | null> => {
+        try {
+            const menuData = await menuService.getMenu();
+            for (const category of menuData.categories) {
+                const foundItem = category.items.find(item => item.id === productId);
+                if (foundItem) {
+                    return foundItem;
+                }
+            }
+            return null;
+        } catch (error) {
+            console.error(`Error fetching product by ID: ${productId}`, error);
+            return null;
+        }
+    },
 };
 
 export const orderService = {
