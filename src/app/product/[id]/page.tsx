@@ -6,37 +6,33 @@ import { useParams } from 'next/navigation';
 import { menuService, MenuItem } from '@/services/api';
 import { useStore } from '@/store/useStore';
 import LayoutWrapper from '@/components/LayoutWrapper';
-import { ArrowLeft, Plus, Minus, ShoppingCart, Clock, MessageSquare } from 'lucide-react';
+import QuantitySelector from '@/components/QuantitySelector';
+import { ArrowLeft, ShoppingCart, Clock, MessageSquare } from 'lucide-react';
 
 export default function ProductPage() {
     const params = useParams();
     const [product, setProduct] = useState<MenuItem | null>(null);
     const [specialInstructions, setSpecialInstructions] = useState('');
     const [quantity, setQuantity] = useState(1);
+    const [loading, setLoading] = useState(true);
 
     // Zustand hooks
     const addToCart = useStore((state) => state.addToCart);
-    const cart = useStore((state) => state.cart);
-    const [isLoaded, setIsLoaded] = useState(false);
 
     const productId = params.id as string;
 
     useEffect(() => {
-        setIsLoaded(true);
         const loadProduct = async () => {
-            const menuData = await menuService.getMenu();
-            for (const category of menuData.categories) {
-                const foundItem = category.items.find(item => item.id === productId);
-                if (foundItem) {
-                    setProduct(foundItem);
-                    break;
-                }
+            if (productId) {
+                const foundProduct = await menuService.getProductById(productId);
+                setProduct(foundProduct);
+                setLoading(false);
             }
         };
         loadProduct();
     }, [productId]);
 
-    if (!product || !isLoaded) {
+    if (loading) {
         return (
             <LayoutWrapper>
                 <div className="flex items-center justify-center h-screen">
@@ -46,14 +42,17 @@ export default function ProductPage() {
         );
     }
 
-    const isOutOfStock = product.availableQty <= 0;
+    if (!product) {
+        return (
+            <LayoutWrapper>
+                <div className="flex items-center justify-center h-screen">
+                    <div className="text-red-500 text-xl font-bold">Product not found</div>
+                </div>
+            </LayoutWrapper>
+        );
+    }
 
-    const handleQuantityChange = (change: number) => {
-        const newQuantity = quantity + change;
-        if (newQuantity >= 1 && newQuantity <= product.availableQty) {
-            setQuantity(newQuantity);
-        }
-    };
+    const isOutOfStock = product.availableQty <= 0;
 
     const handleAddToCart = () => {
         if (!isOutOfStock) {
@@ -124,25 +123,11 @@ export default function ProductPage() {
                                 <>
                                     <div className="flex items-center justify-between">
                                         <span className="text-gray-400 font-medium">Quantity</span>
-                                        <div className="flex items-center gap-2 bg-surface p-1.5 rounded-xl border border-white/10">
-                                            <button
-                                                onClick={() => handleQuantityChange(-1)}
-                                                className="w-10 h-10 rounded-lg bg-white/5 hover:bg-white/10 text-white flex items-center justify-center transition disabled:opacity-30 disabled:cursor-not-allowed"
-                                                disabled={quantity <= 1}
-                                            >
-                                                <Minus size={20} />
-                                            </button>
-                                            <span className="text-xl font-bold text-white w-12 text-center tabular-nums">
-                                                {quantity}
-                                            </span>
-                                            <button
-                                                onClick={() => handleQuantityChange(1)}
-                                                className="w-10 h-10 rounded-lg bg-yellow hover:bg-yellow-dark text-black flex items-center justify-center transition disabled:opacity-50 disabled:cursor-not-allowed"
-                                                disabled={quantity >= product.availableQty}
-                                            >
-                                                <Plus size={20} />
-                                            </button>
-                                        </div>
+                                        <QuantitySelector
+                                            quantity={quantity}
+                                            onQuantityChange={setQuantity}
+                                            maxQuantity={product.availableQty}
+                                        />
                                     </div>
 
                                     <div className="bg-surface rounded-2xl p-4 border border-white/10 focus-within:border-yellow/50 transition-colors">
